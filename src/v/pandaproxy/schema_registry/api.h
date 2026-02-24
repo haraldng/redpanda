@@ -22,6 +22,8 @@
 #include <seastar/core/gate.hh>
 #include <seastar/core/sharded.hh>
 
+#include <memory>
+
 namespace YAML {
 class Node;
 }
@@ -65,6 +67,8 @@ public:
     contribute_metrics(cluster::metrics_reporter::metrics_snapshot&) const;
 
 private:
+    struct transport_impl;
+
     friend class schema_id_validator;
     friend class schema::registry;
     model::node_id _node_id;
@@ -76,8 +80,7 @@ private:
     std::unique_ptr<cluster::controller>& _controller;
 
     ss::sharded<kafka::data::rpc::client>* _rpc_client;
-    ss::sharded<kafka_client_transport> _transport;
-
+    std::unique_ptr<transport_impl> _transport;
     std::unique_ptr<pandaproxy::schema_registry::sharded_store> _store;
     ss::sharded<schema_id_validation_probe> _schema_id_validation_probe;
     ss::sharded<schema_id_cache> _schema_id_cache;
