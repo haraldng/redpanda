@@ -29,6 +29,11 @@ namespace kafka::data::rpc {
 
 namespace {
 constexpr auto timeout = std::chrono::seconds(1);
+/// How long to wait for a leadership change notification during mitigation.
+/// Sized for a healthy-cluster election (typically 100-500ms) while bounding
+/// the worst-case latency a caller can experience: at max_client_retries
+/// this cap compounds across attempts.
+constexpr auto mitigation_timeout = std::chrono::seconds(2);
 constexpr int max_client_retries = 5;
 constexpr auto base_backoff_duration = 100ms;
 constexpr auto max_backoff_duration = base_backoff_duration
@@ -79,6 +84,64 @@ struct backoff_retry_policy {
         auto dur = _backoff.current_backoff_duration();
         _backoff.next_backoff();
         return ss::sleep_abortable<ss::lowres_clock>(dur, _as);
+    }
+
+    ss::abort_source& as() { return _as; }
+};
+
+/// Leadership-aware policy: on not_leader, waits for a leadership change
+/// notification using a term snapshot taken before the attempt. Falls back
+/// to backoff on timeout errors.
+struct leader_mitigating_retry_policy {
+    ss::abort_source& _as;
+    partition_leader_cache& _leaders;
+    model::topic_namespace _tp_ns;
+    model::partition_id _pid;
+    model::term_id _stale_term{};
+    backoff_policy _backoff = make_exponential_backoff_policy<ss::lowres_clock>(
+      base_backoff_duration, max_backoff_duration);
+
+    leader_mitigating_retry_policy(
+      ss::abort_source& as,
+      partition_leader_cache& leaders,
+      model::topic_namespace_view tp_ns,
+      model::partition_id pid)
+      : _as(as)
+      , _leaders(leaders)
+      , _tp_ns(tp_ns)
+      , _pid(pid) {}
+
+    // Snapshot the current term so handle_error() can detect whether
+    // leadership changed since this attempt. The term may advance
+    // between this snapshot and the actual RPC dispatch, but that's
+    // fine: handle_error() will see the newer term and return
+    // immediately, and the next attempt will re-snapshot.
+    void prepare_for_request() {
+        auto lt = _leaders.get_leader_term(_tp_ns, _pid);
+        _stale_term = (lt && lt->term) ? *lt->term : model::term_id{};
+    }
+
+    ss::future<> handle_error(cluster::errc ec) {
+        // Back off first, then, on not_leader, wait for a term change.
+        // The backoff duration grows exponentially from zero, so the
+        // first mitigation is effectively immediate and subsequent ones
+        // throttle; it also serves as the sole delay for retriable
+        // non-leadership errors (timeout, partition_operation_failed)
+        // that skip the wait call. Doing the sleep before the wait lets
+        // any leadership change that occurs during the sleep be visible
+        // by the time wait_for_term_change is called, in which case it
+        // returns on the pre-check without blocking.
+        auto dur = _backoff.current_backoff_duration();
+        _backoff.next_backoff();
+        co_await ss::sleep_abortable<ss::lowres_clock>(dur, _as);
+        if (ec == cluster::errc::not_leader) {
+            co_await _leaders.wait_for_term_change(
+              _tp_ns,
+              _pid,
+              _stale_term,
+              ss::lowres_clock::now() + mitigation_timeout,
+              _as);
+        }
     }
 
     ss::abort_source& as() { return _as; }
@@ -181,6 +244,15 @@ std::invoke_result_t<Func> client::retry(Func&& func) {
     auto holder = _gate.hold();
     co_return co_await retry_with_backoff(
       std::forward<Func>(func), backoff_retry_policy{_as});
+}
+
+template<typename Func>
+std::invoke_result_t<Func> client::retry_with_leader_mitigation(
+  model::topic_namespace_view tp_ns, model::partition_id pid, Func&& func) {
+    auto holder = _gate.hold();
+    co_return co_await retry_with_backoff(
+      std::forward<Func>(func),
+      leader_mitigating_retry_policy{_as, *_leaders, tp_ns, pid});
 }
 
 ss::future<cluster::errc> client::produce(
