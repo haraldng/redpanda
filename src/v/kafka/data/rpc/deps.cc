@@ -13,7 +13,6 @@
 
 #include "cluster/cluster_link/frontend.h"
 #include "cluster/controller.h"
-#include "cluster/fwd.h"
 #include "cluster/metadata_cache.h"
 #include "cluster/notification.h"
 #include "cluster/partition_leaders_table.h"
