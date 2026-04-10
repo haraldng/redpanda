@@ -837,6 +837,8 @@ public:
     bounded_property<size_t> cloud_topics_produce_write_inflight_limit;
     bounded_property<size_t> cloud_topics_produce_no_pid_concurrency;
 
+    property<bool> code_hugepages_enabled;
+
     development_feature_property<int> development_feature_property_testing_only;
 
 private:
