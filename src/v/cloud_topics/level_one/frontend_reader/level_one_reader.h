@@ -12,7 +12,6 @@
 #include "cloud_topics/level_one/common/abstract_io.h"
 #include "cloud_topics/level_one/common/object.h"
 #include "cloud_topics/level_one/common/object_id.h"
-#include "cloud_topics/level_one/frontend_reader/l1_reader_cache.h"
 #include "cloud_topics/level_one/metastore/metastore.h"
 #include "cloud_topics/log_reader_config.h"
 #include "model/record_batch_reader.h"
@@ -20,10 +19,20 @@
 
 #include <deque>
 #include <expected>
+#include <variant>
 
 namespace cloud_topics {
 
 class level_one_reader_probe;
+
+/// Inline stream state held by the reader between read_some calls.
+/// Replaces the old l1_reader_cache stream cache — the stream now
+/// lives directly inside level_one_log_reader_impl.
+struct open_stream {
+    l1::object_id oid;
+    kafka::offset last_object_offset;
+    std::unique_ptr<l1::object_reader> reader;
+};
 
 /*
  * This class implements a record batch reader for level one.
@@ -73,8 +82,7 @@ public:
       model::topic_id_partition tidp,
       l1::metastore* metastore,
       l1::io* io_interface,
-      level_one_reader_probe* probe = nullptr,
-      l1_reader_cache* cache = nullptr);
+      level_one_reader_probe* probe = nullptr);
 
     bool is_end_of_stream() const final;
 
@@ -92,7 +100,6 @@ private:
 
     struct materialize_result {
         chunked_circular_buffer<model::record_batch> batches;
-        std::optional<cached_l1_reader> reader;
         kafka::offset last_object_offset;
     };
 
@@ -155,16 +162,16 @@ private:
 
     ss::future<> close_reader_safe(l1::object_reader&);
 
-    /// Open an object reader at the start of an extent.
-    ss::future<std::expected<cached_l1_reader, l1::io::errc>> open_reader_at(
+    /// Open an object reader at the start of an extent, storing into
+    /// _current_stream.
+    ss::future<std::expected<std::monostate, l1::io::errc>> open_reader_at(
       l1::object_id oid,
       kafka::offset last_object_offset,
       size_t extent_position,
       size_t extent_size);
 
-    /// Return a reader to the cache if it has remaining data, otherwise
-    /// close it.
-    ss::future<> return_or_close(std::optional<cached_l1_reader> reader);
+    /// Close _current_stream if present, swallowing exceptions.
+    ss::future<> close_current_stream();
 
     void set_end_of_stream();
     bool _end_of_stream{false};
@@ -176,9 +183,12 @@ private:
     l1::metastore* _metastore;
     l1::io* _io;
     level_one_reader_probe* _probe;
-    l1_reader_cache* _cache;
     prefix_logger _log;
     size_t _bytes_consumed{0};
+
+    // Open stream for the current object. Persists across read_some calls
+    // within the same object.
+    std::optional<open_stream> _current_stream;
 
     // Lookahead buffer of object metadata, ordered by ascending offset.
     // Consumed front-to-back as the reader advances through objects.
