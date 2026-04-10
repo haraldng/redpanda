@@ -19,6 +19,7 @@
 #include "model/fundamental.h"
 #include "model/metadata.h"
 #include "model/namespace.h"
+#include "pandaproxy/schema_registry/types.h"
 
 namespace kafka {
 template<typename Request, typename T>
@@ -340,6 +341,36 @@ struct iceberg_config_validator {
         // at the cluster level, it cannot be enabled with a topic
         // override.
         return config::shard_local_cfg().iceberg_enabled();
+    }
+};
+
+struct schema_registry_context_validator {
+    static constexpr const char* error_message
+      = "Invalid redpanda.schema.registry.context: must start with '.', must "
+        "not contain ':', and must not be the reserved '.__GLOBAL' context.";
+
+    static constexpr error_code ec = error_code::invalid_config;
+
+    static bool is_valid(const creatable_topic& c, features::feature_table*) {
+        auto it = std::ranges::find(
+          c.configs,
+          topic_property_schema_registry_context,
+          &createable_topic_config::name);
+        if (it == c.configs.end() || !it->value.has_value()) {
+            return true;
+        }
+        const auto& v = it->value.value();
+        // Empty string normalizes to unset.
+        if (v.empty()) {
+            return true;
+        }
+        try {
+            pandaproxy::schema_registry::validate_context(
+              pandaproxy::schema_registry::context{v});
+        } catch (...) {
+            return false;
+        }
+        return true;
     }
 };
 

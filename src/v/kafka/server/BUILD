@@ -57,6 +57,7 @@ redpanda_cc_library(
         "//src/v/model",
         "//src/v/pandaproxy/schema_registry:config",
         "//src/v/pandaproxy/schema_registry:subject_name_strategy",
+        "//src/v/pandaproxy/schema_registry:types",
         "//src/v/security",
         "//src/v/serde:chrono",
         "//src/v/strings:string_switch",

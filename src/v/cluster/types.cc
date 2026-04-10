@@ -324,6 +324,7 @@ fmt::iterator incremental_topic_updates::format_to(fmt::iterator it) const {
       "segment_size: {} retention_bytes: {} retention_duration: {} "
       "shadow_indexing: {}, batch_max_bytes: {}, retention_local_target_bytes: "
       "{}, retention_local_target_ms: {}, remote_delete: {}, segment_ms: {}, "
+      "schema_registry_context: {}, "
       "record_key_schema_id_validation: {}"
       "record_key_schema_id_validation_compat: {}"
       "record_key_subject_name_strategy: {}"
@@ -354,6 +355,7 @@ fmt::iterator incremental_topic_updates::format_to(fmt::iterator it) const {
       retention_local_target_ms,
       remote_delete,
       segment_ms,
+      schema_registry_context,
       record_key_schema_id_validation,
       record_key_schema_id_validation_compat,
       record_key_subject_name_strategy,

@@ -26,6 +26,7 @@
 #include "model/namespace.h"
 #include "pandaproxy/schema_registry/schema_id_validation.h"
 #include "pandaproxy/schema_registry/subject_name_strategy.h"
+#include "pandaproxy/schema_registry/types.h"
 #include "security/acl.h"
 #include "serde/rw/chrono.h"
 
@@ -302,6 +303,24 @@ struct iceberg_partition_spec_validator {
               "couldn't parse iceberg partition spec `{}': {}",
               value,
               parsed.error());
+        }
+        return std::nullopt;
+    }
+};
+
+struct schema_registry_context_validator {
+    std::optional<ss::sstring> operator()(
+      model::topic_namespace_view /*tns*/,
+      const ss::sstring& /*raw*/,
+      const pandaproxy::schema_registry::context& value) {
+        try {
+            pandaproxy::schema_registry::validate_context(value);
+        } catch (...) {
+            return fmt::format(
+              "redpanda.schema.registry.context `{}' is invalid: must start "
+              "with '.', must not contain ':', and must not be the reserved "
+              "'.__GLOBAL' context",
+              value());
         }
         return std::nullopt;
     }
