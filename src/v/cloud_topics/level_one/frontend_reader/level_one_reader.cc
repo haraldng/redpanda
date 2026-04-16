@@ -65,10 +65,10 @@ ss::future<model::record_batch_reader::storage_t>
 level_one_log_reader_impl::do_load_slice(
   model::timeout_clock::time_point deadline) {
     try {
-        return read_some(deadline);
+        co_return co_await read_some(deadline);
     } catch (...) {
         vlog(
-          _log.error, "Reader caught exception: {}", std::current_exception());
+          _log.debug, "Reader caught exception: {}", std::current_exception());
         set_end_of_stream();
         throw;
     }
