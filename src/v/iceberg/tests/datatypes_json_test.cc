@@ -10,6 +10,7 @@
 
 #include "iceberg/datatypes.h"
 #include "iceberg/datatypes_json.h"
+#include "iceberg/json_writer.h"
 #include "iceberg/tests/test_schemas.h"
 #include "json/document.h"
 
@@ -41,4 +42,31 @@ TEST(DataTypeJsonSerde, TestFieldType) {
     ASSERT_NE(parsed_roundtrip_type_moved, parsed_roundtrip_type);
     ASSERT_EQ(parsed_roundtrip_type, expected_type)
       << fmt::format("{}\nvs\n{}", parsed_roundtrip_as_str, expected_type_str);
+}
+
+// Optional fields must serialize "initial-default": null so that query engines
+// reading data files written before the field was added know to substitute
+// null. Required fields must not include initial-default.
+TEST(DataTypeJsonSerde, TestInitialDefaultSerialized) {
+    using namespace iceberg;
+
+    auto optional_field = nested_field::create(
+      1, "opt", field_required::no, string_type{});
+    auto required_field = nested_field::create(
+      2, "req", field_required::yes, int_type{});
+
+    const auto opt_json = to_json_str(*optional_field);
+    const auto req_json = to_json_str(*required_field);
+
+    json::Document opt_doc;
+    opt_doc.Parse(opt_json.c_str());
+    ASSERT_TRUE(opt_doc.HasMember("initial-default"))
+      << "optional field must have initial-default; got: " << opt_json;
+    ASSERT_TRUE(opt_doc["initial-default"].IsNull())
+      << "optional field initial-default must be null; got: " << opt_json;
+
+    json::Document req_doc;
+    req_doc.Parse(req_json.c_str());
+    ASSERT_FALSE(req_doc.HasMember("initial-default"))
+      << "required field must not have initial-default; got: " << req_json;
 }
