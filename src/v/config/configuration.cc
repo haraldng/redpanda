@@ -4316,6 +4316,21 @@ configuration::configuration()
       {.needs_restart = needs_restart::yes, .visibility = visibility::user},
       std::nullopt,
       &validate_non_empty_string_opt)
+  , iceberg_rest_catalog_credentials_host(
+      *this,
+      "iceberg_rest_catalog_credentials_host",
+      "The hostname to connect to for retrieving role based credentials for "
+      "the Iceberg REST catalog. May be required when the REST catalog uses a "
+      "different credentials source than cloud storage -- for example, if "
+      "cloud_storage_credentials_source is set to sts with a custom "
+      "credentials "
+      "host, but the REST catalog uses aws_instance_metadata, this should be "
+      "set to the EC2 instance metadata address (169.254.169.254) to prevent "
+      "the cloud storage host override from applying to catalog credential "
+      "requests.",
+      {.needs_restart = needs_restart::yes, .visibility = visibility::user},
+      std::nullopt,
+      &validate_non_empty_string_opt)
   , iceberg_backlog_controller_p_coeff(
       *this,
       "iceberg_backlog_controller_p_coeff",
