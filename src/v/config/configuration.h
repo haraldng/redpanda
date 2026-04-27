@@ -167,6 +167,7 @@ struct configuration final : public config_store {
     property<std::optional<size_t>> raft_replica_max_pending_flush_bytes;
     property<std::chrono::milliseconds> raft_flush_timer_interval_ms;
     property<std::chrono::milliseconds> raft_replica_max_flush_delay_ms;
+    property<double> raft_simulated_quorum_skip_probability;
     property<bool> raft_enable_longest_log_detection;
     bounded_property<size_t>
       raft_max_inflight_follower_append_entries_requests_per_shard;

@@ -24,6 +24,7 @@
 #include "model/timeout_clock.h"
 #include "raft/consensus_client_protocol.h"
 #include "raft/consensus_utils.h"
+#include "random/generators.h"
 #include "raft/errc.h"
 #include "raft/group_configuration.h"
 #include "raft/logger.h"
@@ -2932,6 +2933,15 @@ void consensus::maybe_schedule_flush() {
     if (_pending_flush_bytes >= _max_pending_flush_bytes) {
         // max flush bytes exceeded, schedule a flush right away.
         background_flush_log();
+        return;
+    }
+    // Design-1 simulation: probabilistically skip arming the deferred flush
+    // timer so this replica defers its fsync until the bytes threshold fires.
+    // The bytes-threshold path above is always honored as a safety net.
+    // UNSAFE: reduces per-entry durability guarantees; for benchmarking only.
+    const auto skip_p
+      = config::shard_local_cfg().raft_simulated_quorum_skip_probability();
+    if (skip_p > 0.0 && random_generators::get_real<double>() < skip_p) {
         return;
     }
     if (!_deferred_flusher.armed()) {

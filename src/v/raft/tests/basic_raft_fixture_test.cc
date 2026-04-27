@@ -1165,3 +1165,65 @@ TEST_F_CORO(raft_fixture, test_leadership_blocked_replicas_can_elect_leader) {
     auto leader = co_await wait_for_leader(60s);
     ASSERT_NE_CORO(leader, blocked_follower);
 }
+
+// Verify that with raft_simulated_quorum_skip_probability=1.0 (deferred flush
+// timer always skipped), replication still completes because the bytes-threshold
+// path in maybe_schedule_flush fires and drives follower flushes.
+TEST_F_CORO(raft_fixture, test_quorum_skip_flush_bytes_threshold) {
+    co_await create_simple_group(3);
+    auto leader_id = co_await wait_for_leader(10s);
+
+    // Force flush threshold very low (1 byte) so every append triggers a
+    // bytes-path flush even when the deferred timer is skipped.
+    co_await ss::smp::invoke_on_all([]() {
+        config::shard_local_cfg()
+          .raft_replica_max_pending_flush_bytes.set_value(
+            std::optional<size_t>{1});
+        config::shard_local_cfg()
+          .raft_simulated_quorum_skip_probability.set_value(1.0);
+    });
+
+    auto& leader_node = node(leader_id);
+    auto result = co_await leader_node.raft()->replicate(
+      make_batches({{"k1", "v1"}, {"k2", "v2"}, {"k3", "v3"}}),
+      replicate_options(consistency_level::quorum_ack));
+    ASSERT_FALSE_CORO(result.has_error());
+
+    co_await wait_for_committed_offset(result.value().last_offset, 10s);
+    auto batches = co_await leader_node.read_all_data_batches();
+    ASSERT_EQ_CORO(batches.size(), 3);
+
+    // Reset config.
+    co_await ss::smp::invoke_on_all([]() {
+        config::shard_local_cfg()
+          .raft_replica_max_pending_flush_bytes.reset();
+        config::shard_local_cfg()
+          .raft_simulated_quorum_skip_probability.set_value(0.0);
+    });
+}
+
+// Verify that at p=0.0 the setting is a no-op: replication works exactly as
+// without the setting.
+TEST_F_CORO(raft_fixture, test_quorum_skip_disabled_is_noop) {
+    co_await create_simple_group(3);
+    auto leader_id = co_await wait_for_leader(10s);
+
+    co_await ss::smp::invoke_on_all([]() {
+        config::shard_local_cfg()
+          .raft_simulated_quorum_skip_probability.set_value(0.0);
+    });
+
+    auto& leader_node = node(leader_id);
+    auto result = co_await leader_node.raft()->replicate(
+      make_batches({{"k1", "v1"}, {"k2", "v2"}}),
+      replicate_options(consistency_level::quorum_ack));
+    ASSERT_FALSE_CORO(result.has_error());
+
+    co_await wait_for_committed_offset(result.value().last_offset, 10s);
+    ASSERT_TRUE_CORO(co_await assert_logs_equal());
+
+    co_await ss::smp::invoke_on_all([]() {
+        config::shard_local_cfg()
+          .raft_simulated_quorum_skip_probability.set_value(0.0);
+    });
+}

@@ -728,6 +728,7 @@ redpanda_cc_bench(
     name = "raft_replicate_rpbench",
     srcs = ["raft_replicate_benchmark.cc"],
     deps = [
+        "//src/v/config",
         "//src/v/raft",
         "//src/v/raft/tests:raft_fixture_base",
         "@seastar",

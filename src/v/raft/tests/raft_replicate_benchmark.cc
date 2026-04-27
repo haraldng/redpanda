@@ -1,6 +1,11 @@
+#include "config/configuration.h"
 #include "raft/tests/raft_fixture_base.h"
 
+#include <seastar/core/smp.hh>
 #include <seastar/testing/perf_tests.hh>
+
+#include <cstdlib>
+
 namespace raft {
 enum class stage {
     enqueue,
@@ -12,6 +17,14 @@ struct raft_bench_parameters {
     size_t batch_size;
     size_t batch_count;
 };
+
+// Read skip probability from the environment so the bench can be driven
+// without recompilation:
+//   RAFT_SKIP_PROB=0.333 bazel run ... :raft_replicate_rpbench
+static const double g_skip_prob = [] {
+    const char* p = std::getenv("RAFT_SKIP_PROB");
+    return p != nullptr ? std::stod(p) : 0.0;
+}();
 
 struct raft_benchmark_fixture {
 public:
@@ -25,6 +38,10 @@ public:
             // benchmark
             _fixture->set_election_timeout(5s);
             _fixture->set_heartbeat_interval(50ms);
+            co_await ss::smp::invoke_on_all([prob = g_skip_prob]() {
+                config::shard_local_cfg()
+                  .raft_simulated_quorum_skip_probability.set_value(prob);
+            });
             initialized = true;
         }
 

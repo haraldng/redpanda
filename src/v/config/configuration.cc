@@ -476,6 +476,16 @@ configuration::configuration()
           }
           return std::nullopt;
       })
+  , raft_simulated_quorum_skip_probability(
+      *this,
+      "raft_simulated_quorum_skip_probability",
+      "Probability [0,1] that a follower skips arming the deferred flush timer "
+      "for a given append batch. At p=1/3 with a 3-replica group, on average "
+      "one replica per round defers its fsync until the bytes threshold fires, "
+      "simulating quorum-rotating WAL sync (Design 1). "
+      "UNSAFE: reduces durability guarantees. For benchmarking only.",
+      {.needs_restart = needs_restart::no, .visibility = visibility::tunable},
+      0.0)
   , raft_enable_longest_log_detection(
       *this,
       "raft_enable_longest_log_detection",
