@@ -2873,6 +2873,23 @@ ss::future<consensus::flushed> consensus::flush_log() {
         _last_flush_time = clock_type::now();
         co_return flushed::no;
     }
+    // Design-1 simulation: probabilistically skip the actual fsync and fake
+    // the flush completion by advancing _flushed_offset directly.  This lets
+    // the leader count this replica toward quorum without a real disk write.
+    // UNSAFE: un-fsynced data may be lost on crash; for benchmarking only.
+    {
+        const auto skip_p
+          = config::shard_local_cfg().raft_simulated_quorum_skip_probability();
+        if (skip_p > 0.0 && random_generators::get_real<double>() < skip_p) {
+            _pending_flush_bytes = 0;
+            _last_flush_time = clock_type::now();
+            _flushed_offset = std::max(
+              _log->offsets().dirty_offset, _flushed_offset);
+            maybe_update_majority_replicated_index();
+            maybe_update_leader_commit_idx();
+            co_return flushed::yes;
+        }
+    }
     auto flushed_up_to = _log->offsets().dirty_offset;
     const auto prior_truncations = _log->get_log_truncation_counter();
     _probe->log_flushed();
@@ -2933,15 +2950,6 @@ void consensus::maybe_schedule_flush() {
     if (_pending_flush_bytes >= _max_pending_flush_bytes) {
         // max flush bytes exceeded, schedule a flush right away.
         background_flush_log();
-        return;
-    }
-    // Design-1 simulation: probabilistically skip arming the deferred flush
-    // timer so this replica defers its fsync until the bytes threshold fires.
-    // The bytes-threshold path above is always honored as a safety net.
-    // UNSAFE: reduces per-entry durability guarantees; for benchmarking only.
-    const auto skip_p
-      = config::shard_local_cfg().raft_simulated_quorum_skip_probability();
-    if (skip_p > 0.0 && random_generators::get_real<double>() < skip_p) {
         return;
     }
     if (!_deferred_flusher.armed()) {

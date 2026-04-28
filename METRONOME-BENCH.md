@@ -341,18 +341,11 @@ curl -s http://<node_ip>:9644/metrics | grep segment_appender_fsyncs
 watch -n 1 "curl -s http://<node_ip>:9644/metrics | grep segment_appender_fsyncs"
 ```
 
-At `raft_simulated_quorum_skip_probability=1.0` you should see the fsync rate on
-follower nodes drop toward the bytes-threshold-driven rate (one fsync per 256 KB of
-appended data by default, set by `raft_replica_max_pending_flush_bytes`).
-
-The flusher timer interval is controlled by `raft_replica_max_flush_delay_ms` (default
-100 ms). You can widen it to make the difference between `baseline` and `A_p100` more
-pronounced:
-
-```bash
-rpk cluster config set raft_replica_max_flush_delay_ms 500 \
-  --brokers <node_0_ip>:9092
-```
+At `raft_simulated_quorum_skip_probability=1.0` you should see the
+`segment_appender_fsyncs` counter on all nodes stop incrementing — the simulation
+fakes every `flush_log()` call by advancing `_flushed_offset` without issuing a real
+`fdatasync`. At p=0.333, the rate should drop to roughly 2/3 of the baseline rate
+(one replica per round skips on average).
 
 ### Analysis
 
@@ -382,14 +375,6 @@ design1_lat_capture = (baseline_lat - A_p33_lat) / (baseline_lat - A_p100_lat)
 ---
 
 ## Troubleshooting
-
-**Commits stall / producer times out at high skip probability:**
-The bytes threshold flush is not firing fast enough. Lower
-`raft_replica_max_pending_flush_bytes` to force more frequent bytes-path flushes:
-```bash
-rpk cluster config set raft_replica_max_pending_flush_bytes 4096 \
-  --brokers <node_0_ip>:9092
-```
 
 **No difference between baseline and A_p100:**
 Check that fsync latency is above 0.5 ms on this hardware using `iostat`:
@@ -439,8 +424,9 @@ sudo ./redpanda_metronome_bench.sh \
 ```
 
 **Cluster loses leader during benchmark:**
-High skip probability means followers flush less often. If the leader times out
-waiting for follower acks, it may step down. Increase the election timeout:
+The simulation fakes follower flush completion, so leader timeouts should not occur
+due to the skip knob itself. If leadership changes are still observed, increase
+the election timeout to rule out timing noise:
 ```bash
 rpk cluster config set raft_heartbeat_timeout_ms 5000 \
   --brokers <node_0_ip>:9092
