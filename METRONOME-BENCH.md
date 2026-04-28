@@ -246,6 +246,39 @@ Output format:
 500000 records sent, 38420 records/sec (37.52 MB/sec), 25.4 ms avg latency, 87.0 ms max latency
 ```
 
+The helper script uses `kafka-producer-perf-test.sh` automatically when it is on
+`PATH`. It also supports warmup, cooldown, topic isolation, and producer tuning:
+
+```bash
+sudo ./redpanda_metronome_bench.sh \
+  --skip-build \
+  --num-records 5000000 \
+  --record-size 4096 \
+  --partitions 32 \
+  --delay-ms 8 \
+  --write-mb-s 100 \
+  --warmup-records 250000 \
+  --settle-seconds 15 \
+  --cooldown-seconds 10 \
+  --throughput -1 \
+  --producer-linger-ms 10 \
+  --producer-batch-size 262144 \
+  --producer-buffer-memory 268435456 \
+  --variant-isolation topic \
+  --results-dir bench_results_hdd_p32_rec4k
+```
+
+`--variant-isolation topic` is the default. It deletes and recreates
+`bench-topic` for each variant, then runs settle, warmup, the measured workload,
+and cooldown. Use `--variant-isolation restart` for stricter isolation between
+variants, or `--variant-isolation none` only for quick smoke tests.
+
+Each variant writes:
+- `<label>.txt`: measured producer output used by the summary
+- `<label>.warmup.txt`: unmeasured warmup output when `--warmup-records > 0`
+- `<label>.metadata.txt`: producer properties, topic/config state, cgroup
+  `io.stat`, and `segment_appender_fsyncs` snapshots before and after the run
+
 ### Variants to run
 
 Run each variant for at least 60 seconds of steady-state throughput. Capture
@@ -272,6 +305,29 @@ rpk cluster config get raft_simulated_quorum_skip_probability \
 
 Wait ~5 seconds after each change for the new value to propagate to all nodes before
 starting the next run.
+
+### Warmup, cooldown, and cleanup
+
+Warmup is useful because the first few seconds of a run often include metadata
+refresh, leader movement, allocation, and cache effects. Use `--warmup-records`
+to send unmeasured traffic after the topic and config settle but before the
+measured producer run.
+
+Cooldown is useful after a measured run because queued producer requests, Raft
+flushers, dirty writeback, and metadata updates can otherwise spill into the next
+variant. Use `--cooldown-seconds` when comparing latency tails or when the logs
+show `NOT_LEADER_OR_FOLLOWER` warnings.
+
+The script still performs full process-level cleanup on exit: it stops Redpanda,
+unmounts `/mnt/rp{1,2,3}`, removes dm-delay devices, detaches loop devices, and
+removes cgroups. Image files under `/tmp/rp-sim` are intentionally retained so
+the next setup can reuse allocation; fresh setup reformats the simulated devices.
+
+For per-variant cleanup, prefer the default `--variant-isolation topic`. It
+recreates the topic before each variant and avoids carrying topic data or stale
+partitioning across baseline, `A_p33`, and `A_p100`. Use
+`--variant-isolation restart` if you need to eliminate broker-local state between
+variants as well.
 
 ### Metrics
 
@@ -342,6 +398,45 @@ iostat -x 1 5    # look at await (ms) for the data disk device
 ```
 If await < 0.5 ms, the disk is not the bottleneck and this feature will not show
 signal on this hardware.
+
+**Throughput gains are small but latency tails improve:**
+Try a throughput-focused profile with more partitions, larger records, and
+producer batching:
+
+```bash
+sudo ./redpanda_metronome_bench.sh \
+  --skip-build \
+  --num-records 5000000 \
+  --record-size 4096 \
+  --partitions 32 \
+  --delay-ms 8 \
+  --write-mb-s 100 \
+  --warmup-records 250000 \
+  --settle-seconds 15 \
+  --cooldown-seconds 10 \
+  --producer-linger-ms 10 \
+  --producer-batch-size 262144 \
+  --producer-buffer-memory 268435456 \
+  --results-dir bench_results_hdd_p32_rec4k
+```
+
+For a controlled-latency profile, cap offered load near the baseline saturation
+point instead of using max-throughput mode:
+
+```bash
+sudo ./redpanda_metronome_bench.sh \
+  --skip-build \
+  --num-records 1000000 \
+  --record-size 1024 \
+  --partitions 16 \
+  --delay-ms 8 \
+  --write-mb-s 100 \
+  --warmup-records 100000 \
+  --throughput 6500 \
+  --settle-seconds 15 \
+  --cooldown-seconds 10 \
+  --results-dir bench_results_hdd_p16_fixed6500
+```
 
 **Cluster loses leader during benchmark:**
 High skip probability means followers flush less often. If the leader times out

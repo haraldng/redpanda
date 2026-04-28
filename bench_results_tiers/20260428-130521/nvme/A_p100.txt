@@ -1,0 +1,1 @@
+2000000 records sent in 76.68s, 26083 records/sec

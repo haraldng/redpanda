@@ -1,0 +1,27 @@
+31887 records sent, 6360.9 records/sec (6.21 MB/sec), 2120.6 ms avg latency, 4012.0 ms max latency.
+36645 records sent, 7294.0 records/sec (7.12 MB/sec), 4222.9 ms avg latency, 4561.0 ms max latency.
+36285 records sent, 7257.0 records/sec (7.09 MB/sec), 4191.7 ms avg latency, 4561.0 ms max latency.
+37110 records sent, 7396.9 records/sec (7.22 MB/sec), 4176.4 ms avg latency, 4573.0 ms max latency.
+38190 records sent, 7624.3 records/sec (7.45 MB/sec), 4079.2 ms avg latency, 4470.0 ms max latency.
+38895 records sent, 7777.4 records/sec (7.60 MB/sec), 3996.7 ms avg latency, 4289.0 ms max latency.
+37650 records sent, 7510.5 records/sec (7.33 MB/sec), 4016.0 ms avg latency, 4363.0 ms max latency.
+37890 records sent, 7578.0 records/sec (7.40 MB/sec), 4080.8 ms avg latency, 4399.0 ms max latency.
+37830 records sent, 7564.5 records/sec (7.39 MB/sec), 4076.7 ms avg latency, 4336.0 ms max latency.
+37200 records sent, 7432.6 records/sec (7.26 MB/sec), 4101.7 ms avg latency, 4351.0 ms max latency.
+37605 records sent, 7506.0 records/sec (7.33 MB/sec), 4114.5 ms avg latency, 4384.0 ms max latency.
+37155 records sent, 7395.5 records/sec (7.22 MB/sec), 4114.8 ms avg latency, 4442.0 ms max latency.
+37800 records sent, 7546.4 records/sec (7.37 MB/sec), 4073.7 ms avg latency, 4369.0 ms max latency.
+38925 records sent, 7754.0 records/sec (7.57 MB/sec), 4039.8 ms avg latency, 4478.0 ms max latency.
+37800 records sent, 7552.4 records/sec (7.38 MB/sec), 4024.4 ms avg latency, 4393.0 ms max latency.
+37905 records sent, 7553.8 records/sec (7.38 MB/sec), 4042.1 ms avg latency, 4361.0 ms max latency.
+37620 records sent, 7497.0 records/sec (7.32 MB/sec), 4092.6 ms avg latency, 4378.0 ms max latency.
+37410 records sent, 7482.0 records/sec (7.31 MB/sec), 4133.4 ms avg latency, 4416.0 ms max latency.
+37530 records sent, 7503.0 records/sec (7.33 MB/sec), 4099.2 ms avg latency, 4479.0 ms max latency.
+37365 records sent, 7437.3 records/sec (7.26 MB/sec), 4083.4 ms avg latency, 4336.0 ms max latency.
+38070 records sent, 7607.9 records/sec (7.43 MB/sec), 4110.1 ms avg latency, 4387.0 ms max latency.
+37020 records sent, 7402.5 records/sec (7.23 MB/sec), 4095.6 ms avg latency, 4371.0 ms max latency.
+37515 records sent, 7436.1 records/sec (7.26 MB/sec), 4148.8 ms avg latency, 4439.0 ms max latency.
+37185 records sent, 7431.1 records/sec (7.26 MB/sec), 4120.7 ms avg latency, 4403.0 ms max latency.
+36960 records sent, 7345.0 records/sec (7.17 MB/sec), 4136.9 ms avg latency, 4417.0 ms max latency.
+37485 records sent, 7474.6 records/sec (7.30 MB/sec), 4141.6 ms avg latency, 4455.0 ms max latency.
+1000000 records sent, 7448.123818 records/sec (7.27 MB/sec), 4037.68 ms avg latency, 4573.00 ms max latency, 4098 ms 50th, 4282 ms 95th, 4373 ms 99th, 4474 ms 99.9th.

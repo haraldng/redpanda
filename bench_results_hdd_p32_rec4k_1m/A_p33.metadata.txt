@@ -1,0 +1,158 @@
+label=A_p33
+skip_probability=0.333
+delay_ms=8
+write_mb_s=100
+record_size=4096
+num_records=1000000
+partitions=32
+warmup_records=100000
+cooldown_seconds=10
+settle_seconds=15
+throughput=-1
+producer_properties:
+  bootstrap.servers=127.0.0.1:9092
+  acks=all
+  linger.ms=10
+  batch.size=262144
+  buffer.memory=268435456
+
+cluster config:
+0.333
+100
+
+topic:
+SUMMARY
+=======
+NAME        bench-topic
+PARTITIONS  32
+REPLICAS    3
+
+CONFIGS
+=======
+KEY                                   VALUE          SOURCE
+cleanup.policy                        delete         DEFAULT_CONFIG
+compression.type                      producer       DEFAULT_CONFIG
+delete.retention.ms                   -1             DEFAULT_CONFIG
+flush.bytes                           262144         DEFAULT_CONFIG
+flush.ms                              100            DEFAULT_CONFIG
+initial.retention.local.target.bytes  -1             DEFAULT_CONFIG
+initial.retention.local.target.ms     -1             DEFAULT_CONFIG
+max.compaction.lag.ms                 9223372036854  DEFAULT_CONFIG
+max.message.bytes                     1048576        DEFAULT_CONFIG
+message.timestamp.after.max.ms        3600000        DEFAULT_CONFIG
+message.timestamp.before.max.ms       9223372036854  DEFAULT_CONFIG
+message.timestamp.type                CreateTime     DEFAULT_CONFIG
+min.cleanable.dirty.ratio             0.2            DEFAULT_CONFIG
+min.compaction.lag.ms                 0              DEFAULT_CONFIG
+redpanda.iceberg.mode                 disabled       DEFAULT_CONFIG
+redpanda.leaders.preference           none           DEFAULT_CONFIG
+redpanda.remote.allowgaps             false          DEFAULT_CONFIG
+redpanda.remote.delete                true           DEFAULT_CONFIG
+redpanda.remote.read                  false          DEFAULT_CONFIG
+redpanda.remote.write                 false          DEFAULT_CONFIG
+redpanda.storage.mode                 unset          DEFAULT_CONFIG
+retention.bytes                       -1             DEFAULT_CONFIG
+retention.local.target.bytes          -1             DEFAULT_CONFIG
+retention.local.target.ms             86400000       DEFAULT_CONFIG
+retention.ms                          604800000      DEFAULT_CONFIG
+segment.bytes                         134217728      DEFAULT_CONFIG
+segment.ms                            1209600000     DEFAULT_CONFIG
+write.caching                         false          DEFAULT_CONFIG
+
+io.stat before:
+## node1 /sys/fs/cgroup/rp1/io.stat
+7:3 rbytes=1257472 wbytes=4933226496 rios=307 wios=329081 dbytes=0 dios=0
+259:0 rbytes=376832 wbytes=5019336704 rios=15 wios=32402 dbytes=0 dios=0
+252:0 rbytes=1257472 wbytes=4934438912 rios=307 wios=329377 dbytes=0 dios=0
+## node2 /sys/fs/cgroup/rp2/io.stat
+7:4 rbytes=1290240 wbytes=4931174400 rios=315 wios=328621 dbytes=0 dios=0
+259:0 rbytes=712704 wbytes=5011156992 rios=11 wios=32354 dbytes=0 dios=0
+252:1 rbytes=1290240 wbytes=4933484544 rios=315 wios=328991 dbytes=0 dios=0
+## node3 /sys/fs/cgroup/rp3/io.stat
+7:5 rbytes=1257472 wbytes=4932608000 rios=307 wios=328907 dbytes=0 dios=0
+259:0 rbytes=1589248 wbytes=5001515008 rios=22 wios=31980 dbytes=0 dios=0
+252:2 rbytes=1257472 wbytes=4933783552 rios=307 wios=329194 dbytes=0 dios=0
+
+fsync metrics before:
+## admin port 9644 segment_appender_fsyncs
+# HELP vectorized_segment_appender_fsyncs Number of disk fsync calls from segment appenders.
+# TYPE vectorized_segment_appender_fsyncs counter
+vectorized_segment_appender_fsyncs{shard="0"} 2353
+vectorized_segment_appender_fsyncs{shard="1"} 2302
+vectorized_segment_appender_fsyncs{shard="2"} 2261
+vectorized_segment_appender_fsyncs{shard="3"} 2293
+vectorized_segment_appender_fsyncs{shard="4"} 2284
+vectorized_segment_appender_fsyncs{shard="5"} 2305
+vectorized_segment_appender_fsyncs{shard="6"} 2303
+vectorized_segment_appender_fsyncs{shard="7"} 2275
+## admin port 9645 segment_appender_fsyncs
+# HELP vectorized_segment_appender_fsyncs Number of disk fsync calls from segment appenders.
+# TYPE vectorized_segment_appender_fsyncs counter
+vectorized_segment_appender_fsyncs{shard="0"} 2268
+vectorized_segment_appender_fsyncs{shard="1"} 2284
+vectorized_segment_appender_fsyncs{shard="2"} 2281
+vectorized_segment_appender_fsyncs{shard="3"} 2218
+vectorized_segment_appender_fsyncs{shard="4"} 2297
+vectorized_segment_appender_fsyncs{shard="5"} 2322
+vectorized_segment_appender_fsyncs{shard="6"} 2284
+vectorized_segment_appender_fsyncs{shard="7"} 2240
+## admin port 9646 segment_appender_fsyncs
+# HELP vectorized_segment_appender_fsyncs Number of disk fsync calls from segment appenders.
+# TYPE vectorized_segment_appender_fsyncs counter
+vectorized_segment_appender_fsyncs{shard="0"} 2286
+vectorized_segment_appender_fsyncs{shard="1"} 2283
+vectorized_segment_appender_fsyncs{shard="2"} 2250
+vectorized_segment_appender_fsyncs{shard="3"} 2303
+vectorized_segment_appender_fsyncs{shard="4"} 2292
+vectorized_segment_appender_fsyncs{shard="5"} 2301
+vectorized_segment_appender_fsyncs{shard="6"} 2349
+vectorized_segment_appender_fsyncs{shard="7"} 2291
+
+io.stat after:
+## node1 /sys/fs/cgroup/rp1/io.stat
+7:3 rbytes=1564672 wbytes=9076621312 rios=382 wios=604867 dbytes=0 dios=0
+259:0 rbytes=385024 wbytes=9229762560 rios=17 wios=58523 dbytes=0 dios=0
+252:0 rbytes=1564672 wbytes=9078140928 rios=382 wios=605238 dbytes=0 dios=0
+## node2 /sys/fs/cgroup/rp2/io.stat
+7:4 rbytes=1658880 wbytes=9074462720 rios=405 wios=604320 dbytes=0 dios=0
+259:0 rbytes=720896 wbytes=9222316032 rios=13 wios=58502 dbytes=0 dios=0
+252:1 rbytes=1658880 wbytes=9077121024 rios=405 wios=604775 dbytes=0 dios=0
+## node3 /sys/fs/cgroup/rp3/io.stat
+7:5 rbytes=1601536 wbytes=9076649984 rios=391 wios=604944 dbytes=0 dios=0
+259:0 rbytes=1597440 wbytes=9213628416 rios=24 wios=58424 dbytes=0 dios=0
+252:2 rbytes=1601536 wbytes=9078169600 rios=391 wios=605315 dbytes=0 dios=0
+
+fsync metrics after:
+## admin port 9644 segment_appender_fsyncs
+# HELP vectorized_segment_appender_fsyncs Number of disk fsync calls from segment appenders.
+# TYPE vectorized_segment_appender_fsyncs counter
+vectorized_segment_appender_fsyncs{shard="0"} 4248
+vectorized_segment_appender_fsyncs{shard="1"} 4202
+vectorized_segment_appender_fsyncs{shard="2"} 4167
+vectorized_segment_appender_fsyncs{shard="3"} 4202
+vectorized_segment_appender_fsyncs{shard="4"} 4177
+vectorized_segment_appender_fsyncs{shard="5"} 4212
+vectorized_segment_appender_fsyncs{shard="6"} 4214
+vectorized_segment_appender_fsyncs{shard="7"} 4185
+## admin port 9645 segment_appender_fsyncs
+# HELP vectorized_segment_appender_fsyncs Number of disk fsync calls from segment appenders.
+# TYPE vectorized_segment_appender_fsyncs counter
+vectorized_segment_appender_fsyncs{shard="0"} 4143
+vectorized_segment_appender_fsyncs{shard="1"} 4160
+vectorized_segment_appender_fsyncs{shard="2"} 4187
+vectorized_segment_appender_fsyncs{shard="3"} 4103
+vectorized_segment_appender_fsyncs{shard="4"} 4183
+vectorized_segment_appender_fsyncs{shard="5"} 4249
+vectorized_segment_appender_fsyncs{shard="6"} 4195
+vectorized_segment_appender_fsyncs{shard="7"} 4161
+## admin port 9646 segment_appender_fsyncs
+# HELP vectorized_segment_appender_fsyncs Number of disk fsync calls from segment appenders.
+# TYPE vectorized_segment_appender_fsyncs counter
+vectorized_segment_appender_fsyncs{shard="0"} 4188
+vectorized_segment_appender_fsyncs{shard="1"} 4178
+vectorized_segment_appender_fsyncs{shard="2"} 4212
+vectorized_segment_appender_fsyncs{shard="3"} 4214
+vectorized_segment_appender_fsyncs{shard="4"} 4218
+vectorized_segment_appender_fsyncs{shard="5"} 4264
+vectorized_segment_appender_fsyncs{shard="6"} 4266
+vectorized_segment_appender_fsyncs{shard="7"} 4206

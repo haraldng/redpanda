@@ -1,0 +1,5 @@
+tier	delay_ms	write_mb_s	status	results_dir
+nvme	0	0	ok	/home/ubuntu/redpanda/bench_results_tiers/20260428-130521/nvme
+ssd-fast	1	400	ok	/home/ubuntu/redpanda/bench_results_tiers/20260428-130521/ssd-fast
+ssd-slow	3	240	ok	/home/ubuntu/redpanda/bench_results_tiers/20260428-130521/ssd-slow
+hdd	8	100	ok	/home/ubuntu/redpanda/bench_results_tiers/20260428-130521/hdd
